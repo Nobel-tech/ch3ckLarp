@@ -3,6 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a0f1f" id="theme-color-meta">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ch3ckMat3">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Ch3ckMat3 UI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,6 +58,9 @@
   }
   @media (min-width: 500px) {
     .phone { border-radius: 36px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  }
+  @media (max-width: 499px) {
+    .phone { max-width: none; height: 100vh; height: 100dvh; }
   }
 
   /* blurred drifting light behind the glass, like the reference */
@@ -484,8 +493,16 @@
   }
 
   // ---- themes ----
+  var themeColors = { ch3ck: '#1a0f1f', cyberpunk: '#0b0b0b', society: '#101820', toxic: '#0b1a0d', blood: '#120404' };
+  function applyChrome(id) {
+    var c = themeColors[id] || themeColors.ch3ck;
+    document.getElementById('theme-color-meta').setAttribute('content', c);
+    document.body.style.background = c;
+  }
+
   function setTheme(id) {
     phone.setAttribute('data-theme', id);
+    applyChrome(id);
     try { localStorage.setItem('ch3ck-theme', id); } catch (e) {}
     document.getElementById('theme-current').textContent = themeNames[id];
     markTheme();
@@ -591,7 +608,7 @@
   var saved = null;
   try { saved = localStorage.getItem('ch3ck-theme'); } catch (e) {}
   if (saved && themeNames[saved]) { setTheme(saved); }
-  else { markTheme(); }
+  else { markTheme(); applyChrome('ch3ck'); }
 })();
 </script>
 </body>
