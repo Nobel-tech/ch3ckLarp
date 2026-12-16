@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ch3ckMat3 UI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-a: #1a0f1f;
+    --bg-b: #c000e0;
+    --ink: #0a0a0a;
+    --glass: rgba(255, 255, 255, 0.14);
+    --glass-strong: rgba(255, 255, 255, 0.10);
+    --card: rgba(0, 0, 0, 0.28);
+    --sheet: #1d2440;
+    --card-line: rgba(255, 255, 255, 0.12);
+    --glass-line: rgba(255, 255, 255, 0.28);
+    --glass-shine: rgba(255, 255, 255, 0.45);
+    --tick: #0a84ff;
+    --muted: rgba(255, 255, 255, 0.7);
+  }
+  [data-theme="cyberpunk"] { --bg-a: #0b0b0b; --bg-b: #fcee0a; --ink: #0b0b0b; }
+  [data-theme="society"]   { --bg-a: #101820; --bg-b: #5c7fa3; }
+  [data-theme="toxic"]     { --bg-a: #0b1a0d; --bg-b: #5fe36b; }
+  [data-theme="blood"]     { --bg-a: #120404; --bg-b: #e0242c; }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Archivo", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    background: #0e1020;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+  }
+
+  .phone {
+    width: 100%;
+    max-width: 430px;
+    height: min(100vh, 900px);
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: linear-gradient(170deg, var(--bg-a) 0%, var(--bg-b) 100%);
+    transition: background 0.5s ease;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  }
+  @media (min-width: 500px) {
+    .phone { border-radius: 36px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  }
+
+  /* blurred drifting light behind the glass, like the reference */
+  .phone::before, .phone::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .5s ease;
+  }
+  .phone.in-sheet::before, .phone.in-sheet::after { opacity: 1; }
+  .phone::before {
+    width: 460px; height: 460px;
+    top: -120px; left: -120px;
+    background: radial-gradient(circle, color-mix(in srgb, var(--bg-b) 50%, transparent), transparent 68%);
+  }
+  .phone::after {
+    width: 520px; height: 520px;
+    bottom: -160px; right: -150px;
+    background: radial-gradient(circle, color-mix(in srgb, var(--bg-b) 40%, transparent), transparent 68%);
+  }
+  @keyframes drift1 { to { transform: translate(120px, 90px) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate(-110px, -80px) scale(1.2); } }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    padding: 28px 22px 24px;
+    display: flex;
+    flex-direction: column;
+    animation: fadeIn .3s ease both;
+  }
+  .screen[hidden] { display: none; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .logo-row { display: flex; justify-content: space-between; align-items: flex-start; }
+  .logo { width: 78px; height: auto; display: block; }
+  .tagline { font-size: 12px; font-weight: 700; color: var(--ink); margin-top: 26px; }
+
+  h1 {
+    font-family: "Archivo Black", sans-serif;
+    font-size: 36px;
+    line-height: 1;
+    letter-spacing: -1px;
+    color: var(--ink);
+    margin: 22px 0 14px;
+  }
+  .meta { font-size: 15px; font-weight: 700; color: var(--ink); margin: 4px 0; opacity: .85; }
+
+  /* shared frosted glass */
+  .list {
+    background: color-mix(in srgb, var(--bg-b) 62%, #2a2d3a);
+    border: 0;
+    box-shadow: none;
+  }
+  .sheet {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    inset: 0;
+    padding: 28px 22px 24px;
+    border-radius: 0;
+  }
+
+  .menu {
+    margin-top: 36px;
+    background: var(--card);
+    border: 1px solid var(--card-line);
+    border-radius: 22px;
+    overflow: hidden;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 17px 18px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #fff;
+    background: none;
+    border: 0;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .row + .row { border-top: 1px solid var(--glass-line); }
+  .row:focus-visible, .big:focus-visible, .back:focus-visible, .close:focus-visible, .toggle:focus-visible {
+    outline: 2px solid #fff; outline-offset: 2px;
+  }
+  .row .icon { width: 22px; height: 22px; flex: 0 0 22px; fill: #fff; }
+  .row .label { flex: 1; }
+  .row .value { font-weight: 500; color: var(--muted); font-size: 16px; }
+  .chev { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2.4; opacity: .7; }
+
+  .spacer { flex: 1; }
+
+  .big {
+    width: 100%;
+    padding: 18px;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--card-line, rgba(255,255,255,.12));
+    border-radius: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: transform .15s ease;
+  }
+  .big:active { transform: scale(0.98); }
+
+  /* sheet pages: glass panel that slides up when opened */
+  .sheet {
+    position: absolute;
+    inset: 14px 10px 14px;
+    border-radius: 30px;
+    padding: 20px 18px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: sheetIn .45s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes sheetIn {
+    from { opacity: 0; transform: translateY(46px) scale(.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--glass-line);
+    font-weight: 700;
+    font-size: 18px;
+  }
+  .back, .close {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: 0;
+    color: #fff;
+    cursor: pointer;
+    padding: 4px;
+    width: 32px; height: 32px;
+    font-size: 22px;
+  }
+  .close {
+    left: auto; right: 0;
+    background: #3a4262;
+    border: 0;
+    border-radius: 50%;
+    font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .section-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin: 22px 0 8px 4px;
+  }
+  .list {
+    border-radius: 18px;
+    overflow: hidden;
+  }
+  .list .row { color: var(--ink); font-size: 16px; padding: 15px 16px; }
+  .list .chev { stroke: var(--ink); }
+  .list .row + .row { border-top: 1px solid rgba(0, 0, 0, 0.22); }
+  .list .row .value { color: var(--ink); opacity: .8; }
+  .tick { width: 20px; height: 20px; fill: var(--ink); margin-left: auto; }
+
+  .toggle {
+    margin-left: auto;
+    width: 51px; height: 31px;
+    border-radius: 16px;
+    background: rgba(0,0,0,.25);
+    border: 0;
+    position: relative;
+    cursor: pointer;
+    transition: background .2s;
+    flex: 0 0 51px;
+  }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 27px; height: 27px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform .2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,.3);
+  }
+  .toggle[aria-checked="true"] { background: #34c759; }
+  .toggle[aria-checked="true"]::after { transform: translateX(20px); }
+
+  /* log: scrolling text in a frosted inner panel */
+  .log {
+    flex: 1;
+    margin-top: 14px;
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid var(--glass-line);
+    border-radius: 18px;
+    padding: 14px;
+    overflow-y: auto;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #f2f6ff;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .log div { min-height: 1.6em; }
+  .loader { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-weight: 700; font-size: 15px; }
+  .spin {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.3); border-top-color: #fff;
+    animation: spin .8s linear infinite;
+  }
+  .spin.done { animation: none; border: 0; background: none; width: 18px; height: 18px; display: inline-flex; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .bar { height: 8px; margin-top: 10px; border-radius: 4px; background: rgba(0,0,0,.25); overflow: hidden; }
+  #bar-fill { height: 100%; width: 0; background: var(--bg-b); transition: width 20s linear; }
+  .log-actions { display: flex; gap: 10px; margin-top: 12px; }
+  .log-actions button {
+    flex: 1; padding: 13px; border-radius: 16px;
+    border: 0;
+    background: color-mix(in srgb, var(--bg-b) 62%, #2a2d3a);
+    color: var(--ink); font-family: inherit; font-weight: 700; cursor: pointer;
+  }
+  .log-actions button:disabled { opacity: .45; cursor: default; }
+
+  .credits p { color: rgba(255,255,255,.85); font-size: 15px; line-height: 1.6; margin: 14px 2px; }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone" data-theme="ch3ck">
+
+  <!-- MAIN -->
+  <section class="screen" id="screen-main" aria-label="Main">
+    <div class="logo-row">
+      <img class="logo" alt="Ch3ckMat3 emblem" src="data:image/png;base64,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">
+      <div class="tagline">Checkmate Apple.</div>
+    </div>
+
+    <h1>Ch3ckMat3</h1>
+    <div class="meta">iOS 26.0 - 27.2.1</div>
+    <div class="meta">by COBRA, A14-A18</div>
+
+    <nav class="menu">
+      <button class="row" data-go="settings">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm9 4l-2.2-.6a7.5 7.5 0 00-.6-1.5l1.2-2-1.8-1.8-2 1.2a7.5 7.5 0 00-1.5-.6L14 3h-2l-.6 2.2a7.5 7.5 0 00-1.5.6l-2-1.2-1.8 1.8 1.2 2a7.5 7.5 0 00-.6 1.5L3 12v0l2.2.6c.1.5.3 1 .6 1.5l-1.2 2 1.8 1.8 2-1.2c.5.3 1 .5 1.5.6L10 21h2l.6-2.2c.5-.1 1-.3 1.5-.6l2 1.2 1.8-1.8-1.2-2c.3-.5.5-1 .6-1.5L21 12z"/></svg>
+        <span class="label">Settings</span>
+        <svg class="chev" viewBox="0 0 14 14"><path d="M5 2l5 5-5 5"/></svg>
+      </button>
+      <button class="row" data-log="restart">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 4a8 8 0 107.9 6.7l-2 .4A6 6 0 1112 6v3l4-4-4-4v3z"/></svg>
+        <span class="label">Restart SpringBoard</span>
+        <svg class="chev" viewBox="0 0 14 14"><path d="M5 2l5 5-5 5"/></svg>
+      </button>
+      <button class="row" data-log="reboot">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M11 2h2v10h-2zM7.8 5.6l1.4 1.4A6 6 0 1016.8 7l1.4-1.4A8 8 0 117.8 5.6z"/></svg>
+        <span class="label">Reboot Userspace</span>
+        <svg class="chev" viewBox="0 0 14 14"><path d="M5 2l5 5-5 5"/></svg>
+      </button>
+      <button class="row" data-go="credits">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>
+        <span class="label">Credits</span>
+        <svg class="chev" viewBox="0 0 14 14"><path d="M5 2l5 5-5 5"/></svg>
+      </button>
+    </nav>
+
+    <div class="spacer"></div>
+
+    <button class="big" id="run-btn">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M3 21L21 3l-2 0-16 16zM14 3h7v7l-3-3-4 4-2-2 4-4z"/></svg>
+      Ch3ckMat3
+    </button>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="screen" id="screen-settings" hidden aria-label="Settings">
+    <div class="sheet">
+      <div class="sheet-head">
+        Settings
+        <button class="close" data-go="main" aria-label="Close">&#x2715;</button>
+      </div>
+
+      <div class="section-label">CUSTOMIZATION</div>
+      <div class="list">
+        <button class="row" data-go="theme">
+          <span class="label">Theme</span>
+          <span class="value" id="theme-current">Ch3ckMat3</span>
+          <svg class="chev" viewBox="0 0 14 14"><path d="M5 2l5 5-5 5"/></svg>
+        </button>
+      </div>
+
+      <div class="section-label">BOOT LOGO</div>
+      <div class="list">
+        <div class="row">
+          <span class="label">Enabled</span>
+          <button class="toggle" id="boot-toggle" role="switch" aria-checked="true" aria-label="Boot logo enabled"></button>
+        </div>
+        <label class="row" style="cursor:pointer">
+          <span class="label">Custom Boot Logo</span>
+          <input type="file" id="boot-file" accept="image/*" class="sr">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M4 4h12v12H4zm2 9l3-3 2 2 3-4 2 3v2H6zM20 8v12H8v-2h10V8z"/></svg>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- THEME -->
+  <section class="screen" id="screen-theme" hidden aria-label="Theme">
+    <div class="sheet">
+      <div class="sheet-head">
+        <button class="back" data-go="settings" aria-label="Back">&#x2039;</button>
+        Theme
+      </div>
+      <div class="list" style="margin-top:16px" id="theme-list" role="radiogroup">
+        <button class="row" data-theme-pick="ch3ck" role="radio"><span class="label">Ch3ckMat3</span></button>
+        <button class="row" data-theme-pick="cyberpunk" role="radio"><span class="label">Cyberpunk 2077</span></button>
+        <button class="row" data-theme-pick="society" role="radio"><span class="label">Society</span></button>
+        <button class="row" data-theme-pick="toxic" role="radio"><span class="label">Toxic</span></button>
+        <button class="row" data-theme-pick="blood" role="radio"><span class="label">Blood</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CREDITS -->
+  <section class="screen" id="screen-credits" hidden aria-label="Credits">
+    <div class="sheet credits">
+      <div class="sheet-head">
+        <button class="back" data-go="main" aria-label="Back">&#x2039;</button>
+        Credits
+      </div>
+      <p><strong>Ch3ckMat3</strong> UI by COBRA. Supports iOS 26.0 to 27.2.1, A14 to A18 devices.</p>
+      <p>This is a design mockup. It does not modify any device.</p>
+    </div>
+  </section>
+
+  <!-- LOGS -->
+  <section class="screen" id="screen-logs" hidden aria-label="Log">
+    <div class="sheet">
+      <div class="sheet-head">
+        <button class="back" data-go="main" aria-label="Back">&#x2039;</button>
+        <span style="font-size: 14px;">Ch3ckMat3 Log</span>
+      </div>
+      <div class="loader" aria-live="polite">
+        <span class="spin" id="loader-spin"></span>
+        <span id="loader-text">Loading...</span>
+      </div>
+      <div class="bar"><div id="bar-fill"></div></div>
+      <div class="log" id="log-box" aria-live="polite"></div>
+      <div class="log-actions">
+        <button id="log-clear">Clear</button>
+        <button id="log-again">Run again</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  var phone = document.getElementById('phone');
+  var screens = {
+    main: document.getElementById('screen-main'),
+    settings: document.getElementById('screen-settings'),
+    theme: document.getElementById('screen-theme'),
+    credits: document.getElementById('screen-credits'),
+    logs: document.getElementById('screen-logs')
+  };
+  var themeNames = { ch3ck: 'Ch3ckMat3', cyberpunk: 'Cyberpunk 2077', society: 'Society', toxic: 'Toxic', blood: 'Blood' };
+  var logBox = document.getElementById('log-box');
+  var runAgain = document.getElementById('log-again');
+  var logTimer = null;
+  var lineIdx = 0;
+  var MAX_DOM_LINES = 400;
+
+  // ---- neutral status log: short status lines, no device actions ----
+  var STATUS = [
+    'Checking Ch3ckMat3 status...',
+    'Loading settings...',
+    'Checking theme...',
+    'Refreshing interface...',
+    'Syncing preferences...',
+    'Checking boot logo setting...',
+    'Waiting for user input...',
+    'Status OK',
+    'Idle'
+  ];
+
+  function buildStatusLines(count) {
+    var lines = [
+      'Ch3ckMat3 status log',
+      ''
+    ];
+    for (var i = 1; i <= count; i++) {
+      var pick = STATUS[Math.floor(Math.random() * STATUS.length)];
+      lines.push('[' + String(i).padStart(4, '0') + '] ' + pick);
+    }
+    return lines;
+  }
+
+  var letterLines = buildStatusLines(2000);
+
+  // ---- navigation ----
+  function stopLog() {
+    if (logTimer) { clearInterval(logTimer); logTimer = null; }
+  }
+
+  function go(name) {
+    if (name !== 'logs') { stopLog(); }
+    phone.classList.toggle('in-sheet', name !== 'main');
+    Object.keys(screens).forEach(function (k) { screens[k].hidden = (k !== name); });
+    if (name === 'theme') { markTheme(); }
+  }
+
+  // ---- themes ----
+  function setTheme(id) {
+    phone.setAttribute('data-theme', id);
+    try { localStorage.setItem('ch3ck-theme', id); } catch (e) {}
+    document.getElementById('theme-current').textContent = themeNames[id];
+    markTheme();
+  }
+
+  function markTheme() {
+    var cur = phone.getAttribute('data-theme');
+    document.querySelectorAll('[data-theme-pick]').forEach(function (btn) {
+      var on = btn.getAttribute('data-theme-pick') === cur;
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+      var existing = btn.querySelector('.tick');
+      if (on && !existing) {
+        btn.insertAdjacentHTML('beforeend', '<svg class="tick" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.6 14.6L3.9 10.9l1.4-1.4 2.3 2.3 6.2-6.2 1.4 1.4z"/></svg>');
+      } else if (!on && existing) {
+        existing.remove();
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-go]').forEach(function (el) {
+    el.addEventListener('click', function () { go(el.getAttribute('data-go')); });
+  });
+  document.querySelectorAll('[data-theme-pick]').forEach(function (el) {
+    el.addEventListener('click', function () { setTheme(el.getAttribute('data-theme-pick')); });
+  });
+
+  // boot logo toggle
+  var toggle = document.getElementById('boot-toggle');
+  toggle.addEventListener('click', function () {
+    toggle.setAttribute('aria-checked', toggle.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+  });
+
+  // custom boot logo: local preview only, nothing is uploaded
+  document.getElementById('boot-file').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (f) { /* selected file is kept in the page only */ }
+  });
+
+  // ---- log streaming: one new line every 0.5 seconds ----
+  function runLoader() {
+    var fill = document.getElementById('bar-fill');
+    var spin = document.getElementById('loader-spin');
+    var text = document.getElementById('loader-text');
+    fill.style.transition = 'none';
+    fill.style.width = '0';
+    spin.className = 'spin';
+    spin.innerHTML = '';
+    text.textContent = 'Loading...';
+    void fill.offsetWidth; // restart the transition
+    fill.style.transition = 'width 20s linear';
+    fill.style.width = '100%';
+    setTimeout(function () {
+      spin.className = 'spin done';
+      spin.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 10.5l4 4 8-8" fill="none" stroke="#34c759" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      text.textContent = 'Done.';
+      stopLog();
+      var doneLine = document.createElement('div');
+      doneLine.textContent = 'Done.';
+      logBox.appendChild(doneLine);
+      logBox.scrollTop = logBox.scrollHeight;
+      runAgain.disabled = false;
+    }, 20000);
+  }
+
+  function startLog() {
+    stopLog();
+    runLoader();
+    logBox.innerHTML = '';
+    lineIdx = 0;
+    runAgain.disabled = true;
+    logTimer = setInterval(function () {
+      if (lineIdx >= letterLines.length) {
+        stopLog();
+        runAgain.disabled = false;
+        return;
+      }
+      var div = document.createElement('div');
+      div.textContent = letterLines[lineIdx++];
+      logBox.appendChild(div);
+      while (logBox.childNodes.length > MAX_DOM_LINES) { logBox.removeChild(logBox.firstChild); }
+      logBox.scrollTop = logBox.scrollHeight;
+    }, 100);
+  }
+
+  document.getElementById('run-btn').addEventListener('click', function () {
+    go('logs');
+    startLog();
+  });
+  document.querySelectorAll('[data-log]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      go('logs');
+      startLog();
+    });
+  });
+  runAgain.addEventListener('click', function () { startLog(); });
+  document.getElementById('log-clear').addEventListener('click', function () {
+    stopLog();
+    logBox.innerHTML = '';
+    runAgain.disabled = false;
+  });
+
+  // restore saved theme
+  var saved = null;
+  try { saved = localStorage.getItem('ch3ck-theme'); } catch (e) {}
+  if (saved && themeNames[saved]) { setTheme(saved); }
+  else { markTheme(); }
+})();
+</script>
+</body>
+</html>
